@@ -1,0 +1,51 @@
+TrailersFix License (source available, all rights reserved)
+
+Copyright (c) 2026 aronsz26 <https://github.com/aronsz26>
+Copyright (c) 2026 Classic Project <https://classicproject.app>
+All rights reserved.
+
+Classic Project is the name under which aronsz26 publishes TrailersFix,
+AppleIDFix Classic, WA Classic and the other Classic Project apps. In
+this license, "the authors" means aronsz26 and Classic Project.
+
+This license covers TrailersFix: everything in this repository except
+the DigiCert root certificate in root.h, which belongs to DigiCert.
+
+1. What the code is public for
+   You can read the source so you can see for yourself what TrailersFix
+   does on your device. Being able to read it does not make TrailersFix
+   open source or free software.
+
+2. What you may do
+   a) Read and look through the source code.
+   b) Report bugs and security problems to the authors, on GitHub or at
+      contact@waclassic.com.
+   c) Install and use the official TrailersFix builds (from the GitHub
+      releases of this repository or http://cydia.classicproject.app)
+      on your own devices.
+   d) Anything the GitHub Terms of Service allow every visitor of a public
+      repository, such as viewing it and forking it on GitHub.
+
+3. What you may not do without written permission from the authors
+   a) Copy the source code, or parts of it, into another project.
+   b) Change it, translate it or build your own work on top of it.
+   c) Build, package, publish, host, sell or otherwise hand out the code,
+      a changed version of it or your own build, including repackaged or
+      re-signed copies of the official builds.
+   d) Remove or change copyright, license or author notices.
+   e) Use the names "TrailersFix" or "Classic Project", their icons
+      or the authors' names for another product, or in a way that
+      suggests the authors made, support or are responsible for it.
+
+4. No warranty
+   TrailersFix is provided "as is", without any warranty, express or
+   implied, including merchantability, fitness for a particular purpose
+   and non-infringement. The authors are not liable for any damage, data
+   loss or any other claim that comes from using it. TrailersFix is not
+   affiliated with, endorsed by or connected to Apple Inc. iTunes and
+   iTunes Movie Trailers are trademarks of Apple Inc.
+
+5. End of permission
+   If you break this license, your permission under section 2 ends.
+
+Questions and permission requests: contact@waclassic.com

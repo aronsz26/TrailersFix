@@ -9,7 +9,7 @@ Makes Apple's iTunes Movie Trailers app work again on jailbroken iPhones and iPo
 
 ## What it fixes
 
-Apple turned off the server behind the app, so every tab stayed empty. TrailersFix gives the app its movies from Apple's public iTunes feeds instead. No extra server is needed.
+Apple turned off the server behind the app, so every tab stayed empty. TrailersFix gives the app its movies from Apple's public iTunes feeds instead. It works without an extra server. Big new movies that are in no iTunes chart come from a small list of iTunes ids on classicproject.app.
 
 - **Trailers**: posters, genres and the banner at the top are back, and trailers play again.
 - **Top Charts**: the top 25 movies on iTunes.
@@ -20,7 +20,7 @@ Apple turned off the server behind the app, so every tab stayed empty. TrailersF
 ## Known limitations
 
 - In Theaters only shows a notice, because there is no source for theaters and showtimes.
-- Upcoming movies and the cast are missing, iTunes does not have them.
+- Only movies with a trailer on iTunes can be shown, so some new and upcoming ones are missing. The cast is not available.
 - iPad is not supported.
 
 ## Installation

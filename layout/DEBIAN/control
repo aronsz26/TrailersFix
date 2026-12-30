@@ -1,6 +1,6 @@
 Package: com.aronsz26.trailersfix
 Name: TrailersFix
-Version: 1.0
+Version: 1.0.1
 Architecture: iphoneos-arm
 Description: Makes Apple's iTunes Movie Trailers app work again.
  Trailers, Top Charts, Calendar, search and movie pages are back.

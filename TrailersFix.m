@@ -20,6 +20,10 @@
 #define K(name) ((id)objc_getClass(name))
 #define FEED @"https://itunes.apple.com/us/rss/topmovies/limit=100/"
 #define MAX_AGE (6 * 3600)
+// iTunes ids of big new movies that are in no chart, {"ids": ["123", ...]}. Works without it, too.
+#ifndef NEW_MOVIES
+#define NEW_MOVIES @"http://classicproject.app/trailersfix/movies.json"
+#endif
 
 #ifdef DEBUG
 static void TFLog(NSString *format, ...) {
@@ -42,6 +46,12 @@ static NSDictionary *TFGenres(void) {
         @"Action and Adventure", @"4401", @"Comedy", @"4404", @"Documentary", @"4405", @"Drama", @"4406",
         @"Horror", @"4408", @"Family", @"4410", @"Musical", @"4411", @"Romance", @"4412",
         @"Science Fiction", @"4413", @"Thriller", @"4416", nil];
+}
+
+// The other iTunes genres. The app has no filter for them, their movies are in the lists without one.
+static NSArray *TFMoreGenres(void) {
+    return [@"4402 4403 4407 4409 4414 4415 4417 4418 4419 4420 4421 4422 4423 4424 4425 4429 4431 4432 4433 4434"
+        componentsSeparatedByString:@" "];
 }
 
 static NSString *TFString(id value) {
@@ -216,6 +226,35 @@ static NSString *TFCachePath(void) {
     return [dir stringByAppendingPathComponent:@"TrailersFix.plist"];
 }
 
+static NSDictionary *TFMovieFromLookup(NSDictionary *r);
+
+// Details of any number of movies by id, 100 per request
+static NSArray *TFLookup(NSArray *ids) {
+    NSMutableArray *movies = [NSMutableArray array];
+    for (NSUInteger i = 0; i < ids.count; i += 100) {
+        NSArray *part = [ids subarrayWithRange:NSMakeRange(i, MIN(ids.count - i, 100u))];
+        id answer = TFLoad([NSString stringWithFormat:@"https://itunes.apple.com/lookup?id=%@&country=us", [part componentsJoinedByString:@","]]);
+        for (id r in TFArray([TFDict(answer) objectForKey:@"results"])) {
+            NSDictionary *movie = TFDict(r) ? TFMovieFromLookup(r) : nil;
+            if (movie) [movies addObject:movie];
+        }
+    }
+    return movies;
+}
+
+static BOOL TFIsNumber(NSString *text) {
+    return text.length && [text rangeOfCharacterFromSet:[[NSCharacterSet decimalDigitCharacterSet] invertedSet]].location == NSNotFound;
+}
+
+static NSArray *TFNewMovies(void) {
+    NSMutableArray *ids = [NSMutableArray array];
+    for (id value in TFArray([TFDict(TFLoad(NEW_MOVIES)) objectForKey:@"ids"])) {
+        NSString *uid = TFString(value);
+        if (TFIsNumber(uid) && uid.length < 16 && ids.count < 200) [ids addObject:uid];
+    }
+    return TFLookup(ids);
+}
+
 // {"top": top movies in chart order, "all": every movie once}. Loads all genres at once and keeps
 // them for a few hours; without a network the old copy is still good.
 static NSDictionary *TFCatalog(void) {
@@ -230,13 +269,19 @@ static NSDictionary *TFCatalog(void) {
     if ((!catalog || age > MAX_AGE || age < 0) && (!catalog || now - lastTry > 60)) {
         lastTry = now;
         NSDictionary *genres = TFGenres();
-        NSArray *ids = [[NSArray arrayWithObject:@""] arrayByAddingObjectsFromArray:
-            [[genres allKeys] sortedArrayUsingSelector:@selector(compare:)]];
+        NSArray *ids = [[[[NSArray arrayWithObject:@""] arrayByAddingObjectsFromArray:
+            [[genres allKeys] sortedArrayUsingSelector:@selector(compare:)]]
+            arrayByAddingObjectsFromArray:TFMoreGenres()] arrayByAddingObject:@"new"];
         NSUInteger count = ids.count;
         NSArray **results = calloc(count, sizeof(NSArray *));
         dispatch_apply(count, dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^(size_t i) {
             NSAutoreleasePool *pool = [NSAutoreleasePool new];
             NSString *gid = [ids objectAtIndex:i];
+            if ([gid isEqualToString:@"new"]) {
+                results[i] = [TFNewMovies() retain];
+                [pool drain];
+                return;
+            }
             NSString *address = gid.length ? [FEED stringByAppendingFormat:@"genre=%@/json", gid] : [FEED stringByAppendingString:@"json"];
             results[i] = [TFMoviesFromFeed(TFLoad(address), [genres objectForKey:gid]) retain];
             [pool drain];
@@ -259,7 +304,7 @@ static NSDictionary *TFCatalog(void) {
         }
         for (NSUInteger i = 0; i < count; i++) [results[i] release];
         free(results);
-        TFLog(@"catalog: %lu movies", (unsigned long)all.count);
+        TFLog(@"catalog: %lu movies in %.1f s", (unsigned long)all.count, [[NSDate date] timeIntervalSince1970] - now);
     }
     NSDictionary *result = [[catalog retain] autorelease];
     pthread_mutex_unlock(&lock);
@@ -306,19 +351,11 @@ static NSString *TFAllGenres(void) {
     return movies.count ? TFJSON(TFThumbs(movies, NSUIntegerMax)) : nil;
 }
 
-static NSDictionary *TFMovieFromLookup(NSDictionary *r);
-
 // Posters with rating and running time. Those are not in the feeds, one lookup has them for all
 static NSArray *TFDetailedThumbs(NSArray *movies) {
     NSMutableDictionary *details = [NSMutableDictionary dictionary];
     NSArray *ids = [movies valueForKey:@"id"];
-    if (ids.count > 150) ids = [ids subarrayWithRange:NSMakeRange(0, 150)];
-    id answer = ids.count ? TFLoad([NSString stringWithFormat:@"https://itunes.apple.com/lookup?id=%@&country=us",
-        [ids componentsJoinedByString:@","]]) : nil;
-    for (id r in TFArray([TFDict(answer) objectForKey:@"results"])) {
-        NSDictionary *movie = TFDict(r) ? TFMovieFromLookup(r) : nil;
-        if (movie) [details setObject:movie forKey:[movie objectForKey:@"id"]];
-    }
+    for (NSDictionary *movie in TFLookup(ids)) [details setObject:movie forKey:[movie objectForKey:@"id"]];
 
     NSMutableArray *list = [NSMutableArray array];
     for (NSDictionary *movie in movies) {
@@ -522,7 +559,7 @@ static BOOL TFAnswer(NSString *address, NSString **result) {
     else if ([file hasPrefix:@"featured_items_iphone"]) *result = TFBanner();
     else {
         NSString *uid = [file stringByDeletingPathExtension];
-        if (!uid.length || [uid rangeOfCharacterFromSet:[[NSCharacterSet decimalDigitCharacterSet] invertedSet]].location != NSNotFound) return NO;
+        if (!TFIsNumber(uid)) return NO;
         *result = TFMovie(uid);
     }
     return YES;
